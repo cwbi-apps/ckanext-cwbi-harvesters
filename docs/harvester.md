@@ -21,6 +21,16 @@ For this source type, `harvest_job_show` and the `last_job` object returned by
 `harvest_source_show_status` also include the mapped report under
 `arcgis_rest_report`.
 
+### SSL verification
+
+All harvester requests verify SSL certificates by default. To disable
+certificate verification for harvester requests, set the CKAN environment
+variable:
+
+    CKAN__CKANEXT__CWBI_HARVEST_IGNORE_SS=true
+
+Use this only when necessary; disabling verification makes connections
+vulnerable to interception.
 
 ### Extending strategies
 

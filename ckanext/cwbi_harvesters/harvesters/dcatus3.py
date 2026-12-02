@@ -29,6 +29,7 @@ except ImportError:  # pragma: no cover
 from ckanext.cwbi_harvesters.harvesters.dcatus3_importer import import_package
 from ckanext.cwbi_harvesters.harvesters.dcatus3_transform import transform_catalog
 from ckanext.cwbi_harvesters.harvesters.utils import _safe_save
+from ckanext.cwbi_harvesters.harvesters.utils import ssl_verification_options
 
 
 log = logging.getLogger(__name__)
@@ -171,7 +172,11 @@ class DcatUs3TransformHarvesterStrategy(HarvesterBase):
     def _load_catalog(self, url):
         if requests is None:
             raise RuntimeError("requests is unavailable")
-        response = requests.get(url, timeout=REQUEST_TIMEOUT_SECONDS)
+        response = requests.get(
+            url,
+            timeout=REQUEST_TIMEOUT_SECONDS,
+            **ssl_verification_options(),
+        )
         response.raise_for_status()
         return response.json()
 

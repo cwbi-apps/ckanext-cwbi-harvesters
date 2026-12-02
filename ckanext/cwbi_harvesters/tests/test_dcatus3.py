@@ -2,8 +2,11 @@ import copy
 import json
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
+import pytest
 import ckanext.cwbi_harvesters.harvesters.dcatus3 as dcatus3_module
+import ckanext.cwbi_harvesters.harvesters.utils as utils_module
 from ckanext.cwbi_harvesters.harvesters.dcatus3 import DcatUs3TransformHarvesterStrategy
 from ckanext.cwbi_harvesters.harvesters.dcatus3_importer import import_package
 from ckanext.cwbi_harvesters.harvesters.dcatus3_transform import sanitize_package_name
@@ -21,6 +24,49 @@ def package_identifier(package):
 def load_nested_metadata_fixture():
     fixture_path = Path(__file__).parent / "fixtures" / "dcatus3_nested_metadata.json"
     return json.loads(fixture_path.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize(
+    ("configured_value", "expected_options"),
+    [("true", {"verify": False}), ("false", {})],
+)
+def test_load_catalog_uses_ckan_ssl_setting(
+    monkeypatch, configured_value, expected_options
+):
+    calls = []
+    response = SimpleNamespace(
+        raise_for_status=lambda: None,
+        json=lambda: {"dataset": []},
+    )
+
+    def fake_get(url, **kwargs):
+        calls.append((url, kwargs))
+        return response
+
+    monkeypatch.setattr(
+        utils_module,
+        "toolkit",
+        SimpleNamespace(
+            config={"ckanext.cwbi_harvest.ignore_ss": configured_value},
+            asbool=lambda value: value == "true",
+        ),
+    )
+    monkeypatch.setattr(
+        dcatus3_module,
+        "requests",
+        SimpleNamespace(get=fake_get),
+    )
+
+    catalog = DcatUs3TransformHarvesterStrategy()._load_catalog(
+        "https://example.mil/catalog.json"
+    )
+
+    assert catalog == {"dataset": []}
+    assert calls[0][0] == "https://example.mil/catalog.json"
+    assert calls[0][1] == {
+        "timeout": dcatus3_module.REQUEST_TIMEOUT_SECONDS,
+        **expected_options,
+    }
 
 
 class FakeCkanActions:

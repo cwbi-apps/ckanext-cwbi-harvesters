@@ -38,6 +38,7 @@ from ckanext.cwbi_harvesters.harvesters.dcatus3_importer import (
     package_id_from_action_result,
 )
 from ckanext.cwbi_harvesters.harvesters.utils import _safe_save
+from ckanext.cwbi_harvesters.harvesters.utils import ssl_verification_options
 
 
 log = logging.getLogger(__name__)
@@ -366,7 +367,11 @@ class ArcGISRestHarvesterStrategy(HarvesterBase):
     def _load_json(self, url):
         if requests is None:
             raise RuntimeError("requests is unavailable")
-        response = requests.get(_request_url(url), timeout=REQUEST_TIMEOUT_SECONDS)
+        response = requests.get(
+            _request_url(url),
+            timeout=REQUEST_TIMEOUT_SECONDS,
+            **ssl_verification_options(),
+        )
         response.raise_for_status()
         payload = response.json()
         if not isinstance(payload, dict):
@@ -381,7 +386,11 @@ class ArcGISRestHarvesterStrategy(HarvesterBase):
         metadata_path = "metadata" if service_type == "ImageServer" else "info/metadata"
         url = endpoint.rstrip("/") + "/" + metadata_path
         try:
-            response = requests.get(url, timeout=REQUEST_TIMEOUT_SECONDS)
+            response = requests.get(
+                url,
+                timeout=REQUEST_TIMEOUT_SECONDS,
+                **ssl_verification_options(),
+            )
             response.raise_for_status()
             return response.text
         except requests.exceptions.RequestException as exc:

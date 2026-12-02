@@ -18,6 +18,7 @@ from ckanext.harvest.model import HarvestObject  # type: ignore[import-not-found
 from ckanext.harvest.model import HarvestObjectExtra  # type: ignore[import-not-found]
 from ckanext.harvest.harvesters import HarvesterBase  # type: ignore[import-not-found]
 from ckanext.cwbi_harvesters.harvesters.utils import _safe_save
+from ckanext.cwbi_harvesters.harvesters.utils import ssl_verification_options
 
 
 log = logging.getLogger(__name__)
@@ -158,7 +159,11 @@ class ArcGISHarvesterStrategy(HarvesterBase):
                 return []
 
             try:
-                response = requests.get(url, timeout=REQUEST_TIMEOUT_SECONDS)
+                response = requests.get(
+                    url,
+                    timeout=REQUEST_TIMEOUT_SECONDS,
+                    **ssl_verification_options(),
+                )
                 response.raise_for_status()
             except requests.exceptions.RequestException as exc:
                 _safe_save(self._save_gather_error,
